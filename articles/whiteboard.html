@@ -15,6 +15,7 @@
 html,body{width:100%;height:100%;overflow:hidden;font:14px system-ui,sans-serif;user-select:none;-webkit-user-select:none}
 canvas{position:fixed;left:0;top:0;width:100%;height:100%}
 #ink{touch-action:none}
+button{touch-action:manipulation}
 #bg{transform-origin:0 0}
 #hl{opacity:.4}
 #lz{pointer-events:none}
@@ -94,12 +95,13 @@ const page=()=>pages[p];
 const hl=$('#hl'), lz=$('#lz'), H=hl.getContext('2d'), Z=lz.getContext('2d');
 let wide=false, grid=0, hic='#ffeb3b', trail=[], raf=0;
 let multi=[], edit=null;
+let pen=null, beam=null, lock=false, tap=0, fitNo=0;
 const ta=$('#ta');
 const isLight=c=>{const n=parseInt(c.slice(1),16);return((n>>16)*3+(n>>8&255)*6+(n&255))/10>128};
 const world=c=>c.setTransform(D*S,0,0,D*S,D*ox,D*oy);
 
 function fit(){
-  D=Math.min(devicePixelRatio||1,1.5);
+  D=Math.min(devicePixelRatio||1,2);
   for(const c of [bg,shp,hl,ink,lz]){c.width=innerWidth*D;c.height=innerHeight*D}
   S0=Math.min(innerWidth/1600,innerHeight/900);
   view(); back(); draw();
@@ -157,12 +159,16 @@ async function back(keep){
   }catch(e){if(e.name!=='RenderingCancelledException')say('This page could not be shown')}
 }
 
-function stroke(c,it,from=0){
-  const q=it.pts, s=Math.max(from,0);
+function stroke(c,it,from){
+  const q=it.pts, n=q.length, mid=i=>[(q[i][0]+q[i+1][0])/2,(q[i][1]+q[i+1][1])/2];
   c.globalCompositeOperation=it.t==='erase'?'destination-out':'source-over';
   c.strokeStyle=it.c; c.lineWidth=it.w; c.lineCap=c.lineJoin='round';
-  c.beginPath(); c.moveTo(...q[s]);
-  for(let i=s;i<q.length;i++)c.lineTo(...q[i]);
+  c.beginPath();
+  if(from===undefined||n<3){
+    c.moveTo(...q[0]);
+    for(let i=1;i<n-1;i++)c.quadraticCurveTo(...q[i],...mid(i));
+    c.lineTo(...q[n-1]);
+  }else{c.moveTo(...mid(n-3));c.quadraticCurveTo(...q[n-2],...mid(n-2))}
   c.stroke(); c.globalCompositeOperation='source-over';
 }
 
@@ -236,23 +242,55 @@ function paint(it,from){
   if(it.t!=='hi')stroke(X,it,from);
   if(it.t==='hi'||it.t==='erase')stroke(H,it,from);
 }
-/* Laser pointer: a fading trail that is never saved */
-function laser(e){trail.push([e.clientX*D,e.clientY*D,performance.now()]);if(!raf)raf=requestAnimationFrame(glow)}
-function glow(){
-  while(trail.length>1&&performance.now()-trail[0][2]>400)trail.shift();
-  Z.clearRect(0,0,lz.width,lz.height);
-  if(!trail.length){raf=0;return}
-  Z.strokeStyle=Z.fillStyle=Z.shadowColor='#ff1744'; Z.shadowBlur=12*D; Z.lineWidth=4*D; Z.lineCap=Z.lineJoin='round';
-  Z.beginPath(); trail.forEach(([x,y],i)=>i?Z.lineTo(x,y):Z.moveTo(x,y)); Z.stroke();
-  const [x,y]=trail[trail.length-1]; Z.beginPath(); Z.arc(x,y,7*D,0,7); Z.fill();
-  raf=trail.length>1?requestAnimationFrame(glow):0;
+/* Steadies the hand: each point moves part of the way to the pen */
+function add(it,[x,y]){
+  const [a,b]=it.pts[it.pts.length-1], q=[a+(x-a)*.6,b+(y-b)*.6];
+  if(Math.hypot(q[0]-a,q[1]-b)*S<.8)return;
+  it.pts.push(q); paint(it,it.pts.length-2);
 }
-function unlaser(){trail=[];cancelAnimationFrame(raf);raf=0;Z.clearRect(0,0,lz.width,lz.height)}
+/* Laser: shows only while pressed, then fades; never saved */
+function laser(e){
+  trail.push([e.clientX*D,e.clientY*D]);
+  if(!raf)raf=requestAnimationFrame(()=>{raf=0;glow(1)});
+}
+function glow(a){
+  Z.clearRect(0,0,lz.width,lz.height);
+  if(!trail.length)return;
+  const it={pts:trail,c:'#ff1744'};
+  Z.globalAlpha=a*.3; stroke(Z,{...it,w:12*D});
+  Z.globalAlpha=a; stroke(Z,{...it,w:4*D});
+  const [x,y]=trail[trail.length-1];
+  Z.fillStyle=it.c; Z.beginPath(); Z.arc(x,y,7*D,0,7); Z.fill();
+}
+function fade(){
+  cancelAnimationFrame(raf);
+  const start=performance.now();
+  (function step(){
+    const a=1-(performance.now()-start)/700;
+    if(a<=0)return unlaser();
+    glow(a); raf=requestAnimationFrame(step);
+  })();
+}
+function unlaser(){trail=[];beam=null;cancelAnimationFrame(raf);raf=0;Z.clearRect(0,0,lz.width,lz.height)}
+/* Width button: one click = this page, double click = every page */
+function home(){fitNo++;lock=false;wide=false;z=1;px=py=0;moved()}
+function fitWidth(){
+  const now=Date.now(), twice=now-tap<450;
+  tap=twice?0:now;
+  if(twice){
+    lock=!lock;
+    say(lock?'Fit width is ON for all pages':'Fit width is OFF');
+    if(!lock)return home();
+    ui();
+  }
+  fitPdf(true);
+}
 /* Fit the PDF page to the screen */
 async function fitPdf(toWidth){
-  const g=page();
+  const n=++fitNo, g=page();
   if(!g.doc){wide=false;z=1;px=py=0;return moved()}
   const v=(await g.doc.getPage(g.n)).getViewport({scale:1}), k=Math.min(1600/v.width,830/v.height), w=v.width*k, h=v.height*k;
+  if(n!==fitNo)return;
   z=Math.min(5,Math.max(.5,(toWidth?innerWidth/w:Math.min(innerWidth/w,(innerHeight-70)/h))/S0));
   const s=S0*z, base=(innerHeight-900*s)/2;
   px=0; py=toWidth?6-base-s*(420-h/2):(innerHeight-70)/2-base-420*s;
@@ -313,11 +351,14 @@ function addImage(file){
   im.onerror=()=>say('Could not open this picture');
   im.src=URL.createObjectURL(file);
 }
-onpaste=e=>{
+document.addEventListener('paste',e=>{
   if(e.target===ta)return;
-  const f=[...e.clipboardData.files].find(f=>f.type.startsWith('image/'));
-  if(f){e.preventDefault();addImage(f)}
-};
+  const d=e.clipboardData;
+  const f=[...d.items].find(i=>i.type.startsWith('image/'))?.getAsFile()
+    ||[...d.files].find(f=>f.type.startsWith('image/'));
+  if(f){e.preventDefault();close();unlaser();addImage(f)}
+  else say('No picture found to paste');
+});
 $('#img').onchange=e=>{const f=e.target.files[0];e.target.value='';close();if(f)addImage(f)};
 
 function draw(){
@@ -336,6 +377,7 @@ function draw(){
 }
 
 function ui(){
+  $('[data-act=fitw]').classList.toggle('on',lock);
   $('#zl').textContent=Math.round(z*100)+'%';
   $('#num').textContent=(p+1)+'/'+pages.length;
   document.querySelectorAll('[data-tool]').forEach(b=>b.classList.toggle('on',b.dataset.tool===tool));
@@ -356,14 +398,16 @@ function gap(){
   return{d:Math.hypot(a[0]-b[0],a[1]-b[1])||1,x:(a[0]+b[0])/2,y:(a[1]+b[1])/2};
 }
 ink.onpointerdown=e=>{
+  if(e.pointerType==='touch'&&pen!==null)return; /* palm */
+  if(e.pointerType==='pen'){pen=e.pointerId;if(drag&&drag.it)page().items=page().undo.pop();drag=null;tips.clear();pinch=null}
   close(); ink.setPointerCapture(e.pointerId);
   tips.set(e.pointerId,[e.clientX,e.clientY]);
   if(tips.size===2){ /* two fingers: drop the half-drawn line and pinch */
     if(drag&&drag.it)page().items=page().undo.pop();
-    drag=null; pinch=gap(); return refresh();
+    drag=null; unlaser(); pinch=gap(); return refresh();
   }
   if(tips.size>2||drag)return;
-  if(tool==='laser')return laser(e);
+  if(tool==='laser'){if(e.button===0){unlaser();beam=e.pointerId;laser(e)}return}
   if(tool==='text')return;
   const [x,y]=pos(e);
   if(tool==='select'){
@@ -393,15 +437,16 @@ ink.onpointerdown=e=>{
   page().items.push(it); drag={id:e.pointerId,it}; paint(it);
 };
 ink.onpointermove=e=>{
+  if(e.pointerType==='touch'&&pen!==null)return;
   if(tips.has(e.pointerId))tips.set(e.pointerId,[e.clientX,e.clientY]);
   if(pinch&&tips.size>1){
     const n=gap(); px+=n.x-pinch.x; py+=n.y-pinch.y;
     zoom(z*n.d/pinch.d,n.x,n.y); pinch=n; return;
   }
-  if(tool==='laser')return laser(e);
+  if(tool==='laser'){if(e.pointerId===beam)laser(e);return}
   if(!drag||e.pointerId!==drag.id)return;
   const [x,y]=pos(e), {it,o,mode}=drag;
-  if(it){it.pts.push([x,y]);return paint(it,it.pts.length-2)}
+  if(it){const all=e.getCoalescedEvents?.()||[];for(const c of all.length?all:[e])add(it,pos(c));drag.raw=[x,y];return}
   if(mode==='band'){drag.x2=x;drag.y2=y;return draw()}
   if(mode==='group'){
     if(!drag.saved){save();drag.saved=true}
@@ -424,18 +469,20 @@ ink.onpointermove=e=>{
 };
 ink.onpointerup=ink.onpointercancel=e=>{
   tips.delete(e.pointerId); if(tips.size<2)pinch=null;
-  if(tool==='laser'&&e.pointerType!=='mouse')unlaser();
-  if(drag&&e.pointerId===drag.id){const was=drag;drag=null;if(was.mode==='band')pick(was)}
+  if(e.pointerId===pen)pen=null;
+  if(e.pointerId===beam){beam=null;fade()}
+  if(drag&&e.pointerId===drag.id){const was=drag;drag=null;if(was.mode==='band')pick(was);
+    if(was.it){if(was.raw)was.it.pts.push(was.raw);draw()}}
 };
 ink.onclick=e=>{if(tool==='text'&&!edit)openText(...pos(e))};
-ink.onpointerleave=unlaser;
+ink.oncontextmenu=e=>e.preventDefault();
 ink.addEventListener('wheel',e=>{
   e.preventDefault();
   if(wide&&!e.ctrlKey){py-=e.deltaY;return moved()}
   zoom(z*Math.exp(-e.deltaY*(e.ctrlKey?.01:.0015)),e.clientX,e.clientY);
 },{passive:false});
 
-function go(i){endText();multi=[];p=Math.max(0,Math.min(pages.length-1,i));sel=drag=null;z=1;px=py=0;wide=false;unlaser();view();back();refresh()}
+function go(i){endText();multi=[];p=Math.max(0,Math.min(pages.length-1,i));sel=drag=null;z=1;px=py=0;wide=false;unlaser();view();back();refresh();fitNo++;if(lock)fitPdf(true)}
 function hist(a,b){const g=page();if(!g[a].length)return;g[b].push(g.items);g.items=g[a].pop();sel=null;multi=[];refresh()}
 /* Save as PDF */
 async function snap(g){
@@ -495,7 +542,7 @@ async function savePDF(){
   }catch{say('Could not make the PDF')}
 }
 const act={
-  pdf:savePDF, zin:()=>zoom(z*1.25), zout:()=>zoom(z/1.25), zfit:()=>{wide=false;z=1;px=py=0;moved()}, fitw:()=>fitPdf(true), fitp:()=>fitPdf(false),
+  pdf:savePDF, zin:()=>zoom(z*1.25), zout:()=>zoom(z/1.25), zfit:home, fitw:fitWidth, fitp:()=>{lock=false;fitPdf(false)},
   undo:()=>hist('undo','redo'), redo:()=>hist('redo','undo'),
   prev:()=>go(p-1), next:()=>go(p+1),
   add:()=>{pages.splice(p+1,0,mk());go(p+1)},
@@ -583,7 +630,7 @@ onkeydown=e=>{
   else if(k==='arrowleft'||k==='pageup')act.prev();
 };
 onbeforeunload=e=>{if(pages.some(g=>g.items.length))e.preventDefault()};
-onresize=()=>{if(!edit)fit()};
+onresize=()=>{if(!edit){fit();if(lock)fitPdf(true)}};
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 fit(); ui();
 </script>
