@@ -16,6 +16,12 @@ html,body{width:100%;height:100%;overflow:hidden;font:14px system-ui,sans-serif;
 canvas{position:fixed;left:0;top:0;width:100%;height:100%}
 #ink{touch-action:none}
 button{touch-action:manipulation}
+#gin{width:42px;text-align:center;background:#0004;color:inherit;border:1px solid #888;border-radius:6px;padding:5px 2px;font:inherit;user-select:text;-webkit-user-select:text}
+#side{left:0;top:0;bottom:calc(64px + env(safe-area-inset-bottom,0px));width:150px;border-radius:0 12px 12px 0;flex-direction:column;flex-wrap:nowrap;justify-content:flex-start;align-items:stretch;gap:8px;padding:8px;overflow-y:auto;scrollbar-width:thin}
+.th{position:relative;flex:none;min-height:70px;border:3px solid transparent;border-radius:6px;background:#0003;cursor:pointer}
+.th.on{border-color:var(--on)}
+.th img{display:block;width:100%;min-height:60px;border-radius:3px}
+.th span{position:absolute;left:4px;bottom:4px;background:#000a;color:#fff;font-size:11px;padding:1px 5px;border-radius:4px}
 #bg{transform-origin:0 0}
 #hl{opacity:.4}
 #lz{pointer-events:none}
@@ -42,7 +48,7 @@ input[type=color]{width:40px;height:30px;border:0;background:none;vertical-align
   <button data-tool="pen">✏️ Pen</button><button data-tool="hi">🖍️ Highlight</button><button data-tool="laser">🔴 Laser</button><button data-tool="erase">🧽 Eraser</button>
   <button data-pop="shapes">🔷 Shapes</button><button data-tool="move">✋ Move</button><button data-tool="text">🔤 Text</button><button data-tool="select">⬚ Select</button>
   <button data-act="undo" title="Undo">↶</button><button data-act="redo" title="Redo">↷</button>
-  <button data-act="prev" title="Previous page">‹</button><span id="num"></span><button data-act="next" title="Next page">›</button>
+  <button data-act="side" title="Slide previews">▤</button><button data-act="prev" title="Previous page">‹</button><input id="gin" inputmode="numeric" title="Go to page"><span id="num"></span><button data-act="next" title="Next page">›</button>
   <button data-act="add">＋ Page</button>
   <button data-act="zout" title="Zoom out">➖</button><button data-act="zfit" id="zl" title="Reset zoom">100%</button><button data-act="zin" title="Zoom in">➕</button><button data-act="fitw" title="Fit PDF to width">↔ Width</button><button data-act="fitp" title="Fit whole page">▣ Page</button>
 </div>
@@ -78,6 +84,7 @@ input[type=color]{width:40px;height:30px;border:0;background:none;vertical-align
   <span id="scol"></span>
   <button data-act="fill">Fill</button><button data-act="copy">Copy</button><button data-act="del">Delete</button>
 </div>
+<div class="box" id="side" hidden></div>
 <textarea id="ta" rows="3" placeholder="Type here" hidden></textarea>
 <div class="box" id="msg" hidden></div>
 
@@ -115,7 +122,7 @@ function moved(){
   const f=S/shown[0];
   bg.style.transform=`translate(${ox-shown[1]*f}px,${oy-shown[2]*f}px) scale(${f})`;
   draw(); ui();
-  clearTimeout(timer); timer=setTimeout(()=>back(true),150);
+  clearTimeout(timer); timer=setTimeout(()=>back(true),90);
 }
 function zoom(n,cx=innerWidth/2,cy=innerHeight/2){
   wide=false; n=Math.min(5,Math.max(.5,n));
@@ -139,11 +146,14 @@ async function paper(g,w,h,s,tx,ty,live){
     }}
   if(g.doc){
     const pg=await g.doc.getPage(g.n), v=pg.getViewport({scale:1}), k=Math.min(1600/v.width,830/v.height);
-    const vp=pg.getViewport({scale:k*s}), L=tx+s*800-vp.width/2, T=ty+s*420-vp.height/2;
-    x.fillStyle='#fff'; x.fillRect(L,T,vp.width,vp.height);
-    const r=pg.render({canvasContext:x,viewport:vp,transform:[1,0,0,1,L,T],background:'rgba(0,0,0,0)'});
+    const q=Math.max(1,Math.min(2,Math.sqrt(12e6/(w*h))));
+    const vp=pg.getViewport({scale:k*s*q}), pw=vp.width/q, ph=vp.height/q, L=tx+s*800-pw/2, T=ty+s*420-ph/2;
+    x.fillStyle='#fff'; x.fillRect(L,T,pw,ph);
+    const t=document.createElement('canvas'); t.width=Math.round(w*q); t.height=Math.round(h*q);
+    const r=pg.render({canvasContext:t.getContext('2d'),viewport:vp,transform:[1,0,0,1,L*q,T*q],background:'rgba(0,0,0,0)'});
     if(live)task=r;
     await r.promise;
+    x.imageSmoothingQuality='high'; x.drawImage(t,0,0,w,h);
   }
   return c;
 }
@@ -156,19 +166,16 @@ async function back(keep){
     const c=await paper(page(),bg.width,bg.height,D*S,D*ox,D*oy,true);
     if(j!==job)return;
     B.drawImage(c,0,0); shown=v; bg.style.transform='';
+    const nx=pages[p+1]; if(nx&&nx.doc&&!nx.pre){nx.pre=1;nx.doc.getPage(nx.n).then(q=>q.getOperatorList()).catch(()=>{})}
   }catch(e){if(e.name!=='RenderingCancelledException')say('This page could not be shown')}
 }
 
-function stroke(c,it,from){
-  const q=it.pts, n=q.length, mid=i=>[(q[i][0]+q[i+1][0])/2,(q[i][1]+q[i+1][1])/2];
+function stroke(c,it,from=0){
+  const q=it.pts, s=Math.max(from,0);
   c.globalCompositeOperation=it.t==='erase'?'destination-out':'source-over';
   c.strokeStyle=it.c; c.lineWidth=it.w; c.lineCap=c.lineJoin='round';
-  c.beginPath();
-  if(from===undefined||n<3){
-    c.moveTo(...q[0]);
-    for(let i=1;i<n-1;i++)c.quadraticCurveTo(...q[i],...mid(i));
-    c.lineTo(...q[n-1]);
-  }else{c.moveTo(...mid(n-3));c.quadraticCurveTo(...q[n-2],...mid(n-2))}
+  c.beginPath(); c.moveTo(...q[s]);
+  for(let i=s;i<q.length;i++)c.lineTo(...q[i]);
   c.stroke(); c.globalCompositeOperation='source-over';
 }
 
@@ -242,12 +249,6 @@ function paint(it,from){
   if(it.t!=='hi')stroke(X,it,from);
   if(it.t==='hi'||it.t==='erase')stroke(H,it,from);
 }
-/* Steadies the hand: each point moves part of the way to the pen */
-function add(it,[x,y]){
-  const [a,b]=it.pts[it.pts.length-1], q=[a+(x-a)*.6,b+(y-b)*.6];
-  if(Math.hypot(q[0]-a,q[1]-b)*S<.8)return;
-  it.pts.push(q); paint(it,it.pts.length-2);
-}
 /* Laser: shows only while pressed, then fades; never saved */
 function laser(e){
   trail.push([e.clientX*D,e.clientY*D]);
@@ -286,15 +287,15 @@ function fitWidth(){
   fitPdf(true);
 }
 /* Fit the PDF page to the screen */
-async function fitPdf(toWidth){
+async function fitPdf(toWidth,now){
   const n=++fitNo, g=page();
-  if(!g.doc){wide=false;z=1;px=py=0;return moved()}
+  if(!g.doc){wide=false;z=1;px=py=0;return now?settle():moved()}
   const v=(await g.doc.getPage(g.n)).getViewport({scale:1}), k=Math.min(1600/v.width,830/v.height), w=v.width*k, h=v.height*k;
   if(n!==fitNo)return;
   z=Math.min(5,Math.max(.5,(toWidth?innerWidth/w:Math.min(innerWidth/w,(innerHeight-70)/h))/S0));
   const s=S0*z, base=(innerHeight-900*s)/2;
   px=0; py=toWidth?6-base-s*(420-h/2):(innerHeight-70)/2-base-420*s;
-  wide=toWidth; moved();
+  wide=toWidth; return now?settle():moved();
 }
 /* Selecting several things */
 function bounds(list){
@@ -379,7 +380,8 @@ function draw(){
 function ui(){
   $('[data-act=fitw]').classList.toggle('on',lock);
   $('#zl').textContent=Math.round(z*100)+'%';
-  $('#num').textContent=(p+1)+'/'+pages.length;
+  if(document.activeElement!==gin)gin.value=p+1;
+  $('#num').textContent='/'+pages.length;
   document.querySelectorAll('[data-tool]').forEach(b=>b.classList.toggle('on',b.dataset.tool===tool));
   $('#sel').hidden=!sel&&!multi.length;
   $('#scol').hidden=$('[data-act=fill]').hidden=!sel;
@@ -446,7 +448,7 @@ ink.onpointermove=e=>{
   if(tool==='laser'){if(e.pointerId===beam)laser(e);return}
   if(!drag||e.pointerId!==drag.id)return;
   const [x,y]=pos(e), {it,o,mode}=drag;
-  if(it){const all=e.getCoalescedEvents?.()||[];for(const c of all.length?all:[e])add(it,pos(c));drag.raw=[x,y];return}
+  if(it){it.pts.push([x,y]);return paint(it,it.pts.length-2)}
   if(mode==='band'){drag.x2=x;drag.y2=y;return draw()}
   if(mode==='group'){
     if(!drag.saved){save();drag.saved=true}
@@ -471,8 +473,7 @@ ink.onpointerup=ink.onpointercancel=e=>{
   tips.delete(e.pointerId); if(tips.size<2)pinch=null;
   if(e.pointerId===pen)pen=null;
   if(e.pointerId===beam){beam=null;fade()}
-  if(drag&&e.pointerId===drag.id){const was=drag;drag=null;if(was.mode==='band')pick(was);
-    if(was.it){if(was.raw)was.it.pts.push(was.raw);draw()}}
+  if(drag&&e.pointerId===drag.id){const was=drag;drag=null;if(was.mode==='band')pick(was);}
 };
 ink.onclick=e=>{if(tool==='text'&&!edit)openText(...pos(e))};
 ink.oncontextmenu=e=>e.preventDefault();
@@ -482,10 +483,64 @@ ink.addEventListener('wheel',e=>{
   zoom(z*Math.exp(-e.deltaY*(e.ctrlKey?.01:.0015)),e.clientX,e.clientY);
 },{passive:false});
 
-function go(i){endText();multi=[];p=Math.max(0,Math.min(pages.length-1,i));sel=drag=null;z=1;px=py=0;wide=false;unlaser();view();back();refresh();fitNo++;if(lock)fitPdf(true)}
+function settle(){view();draw();ui();return back(true)}
+/* Page change: freeze the old picture, swap underneath, then fade it away */
+function cap(){
+  const c=document.createElement('canvas'); c.width=bg.width; c.height=bg.height;
+  const x=c.getContext('2d');
+  x.drawImage(bg,0,0); x.drawImage(shp,0,0); x.globalAlpha=.4; x.drawImage(hl,0,0); x.globalAlpha=1; x.drawImage(ink,0,0);
+  c.style.cssText='position:fixed;left:0;top:0;width:100%;height:100%;pointer-events:none;transition:opacity .18s';
+  ink.after(c); return c;
+}
+function reveal(c){requestAnimationFrame(()=>{c.style.opacity=0;setTimeout(()=>c.remove(),250)})}
+/* Slide previews */
+const side=$('#side'), gin=$('#gin');
+const io=new IntersectionObserver(es=>es.forEach(en=>{if(en.isIntersecting){io.unobserve(en.target);thumb(en.target)}}),{root:side,rootMargin:'300px'});
+let queue=Promise.resolve();
+function thumb(d){queue=queue.then(async()=>{
+  const g=d.g;
+  try{
+    if(!g.th){const r=await snap(g,260);g.th=URL.createObjectURL(new Blob([r.data],{type:'image/jpeg'}))}
+    d.firstChild.src=g.th;
+  }catch{}
+})}
+function buildSide(){
+  side.textContent='';
+  pages.forEach((g,i)=>{
+    const d=document.createElement('div'); d.className='th'+(i===p?' on':''); d.g=g;
+    d.innerHTML='<img alt=""><span>'+(i+1)+'</span>'; d.onclick=()=>go(i);
+    side.append(d); io.observe(d);
+  });
+  side.children[p]?.scrollIntoView({block:'nearest'});
+}
+function syncSide(g0){
+  if(side.hidden)return;
+  if(pages.length!==side.children.length||pages.some((g,i)=>side.children[i].g!==g))return buildSide();
+  [...side.children].forEach((d,i)=>d.classList.toggle('on',i===p));
+  const d=[...side.children].find(d=>d.g===g0); if(d)thumb(d);
+  side.children[p].scrollIntoView({block:'nearest'});
+}
+function toggleSide(){
+  side.hidden=!side.hidden; if(side.hidden)return;
+  pages.forEach(g=>{if(g.th){URL.revokeObjectURL(g.th);g.th=null}}); buildSide();
+}
+gin.onfocus=()=>gin.select();
+gin.onkeydown=e=>{
+  if(e.key==='Escape')gin.blur();
+  if(e.key==='Enter'){const n=parseInt(gin.value);gin.blur();if(n>=1&&n<=pages.length)go(n-1)}
+};
+gin.onblur=ui;
+function go(i){
+  endText(); multi=[];
+  const cover=cap(), g0=page();
+  if(g0.th){URL.revokeObjectURL(g0.th);g0.th=null}
+  p=Math.max(0,Math.min(pages.length-1,i)); sel=drag=null; z=1;px=py=0;wide=false; unlaser(); view();
+  refresh(); fitNo++; syncSide(g0);
+  (lock?fitPdf(true,true):back(true)).then(()=>reveal(cover));
+}
 function hist(a,b){const g=page();if(!g[a].length)return;g[b].push(g.items);g.items=g[a].pop();sel=null;multi=[];refresh()}
 /* Save as PDF */
-async function snap(g){
+async function snap(g,max=1800){
   const sx=innerWidth/S0/2, sy=innerHeight/S0/2;
   let b=[800-sx,450-sy,800+sx,450+sy];
   if(g.doc){const v=(await g.doc.getPage(g.n)).getViewport({scale:1}), k=Math.min(800/v.width,415/v.height);
@@ -496,7 +551,7 @@ async function snap(g){
     for(const [x,y] of flat?[[it.x-it.w/2,it.y-it.h/2],[it.x+it.w/2,it.y+it.h/2]]:it.pts||[[it.x,it.y]])
       b=[Math.min(b[0],x-m),Math.min(b[1],y-m),Math.max(b[2],x+m),Math.max(b[3],y+m)];
   }
-  const s=Math.min(2,1800/Math.max(b[2]-b[0],b[3]-b[1]));
+  const s=Math.min(2,max/Math.max(b[2]-b[0],b[3]-b[1]));
   const w=Math.round((b[2]-b[0])*s), h=Math.round((b[3]-b[1])*s), tx=-b[0]*s, ty=-b[1]*s;
   const c=await paper(g,w,h,s,tx,ty), x=c.getContext('2d');
   const top=document.createElement('canvas'), mark=document.createElement('canvas');
@@ -542,6 +597,7 @@ async function savePDF(){
   }catch{say('Could not make the PDF')}
 }
 const act={
+  side:toggleSide,
   pdf:savePDF, zin:()=>zoom(z*1.25), zout:()=>zoom(z/1.25), zfit:home, fitw:fitWidth, fitp:()=>{lock=false;fitPdf(false)},
   undo:()=>hist('undo','redo'), redo:()=>hist('redo','undo'),
   prev:()=>go(p-1), next:()=>go(p+1),
