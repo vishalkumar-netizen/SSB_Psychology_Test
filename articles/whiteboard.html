@@ -39,18 +39,26 @@ button.on{background:var(--on);color:#000}
 .dot{width:30px;height:30px;min-width:30px;border-radius:50%;border:2px solid #999;padding:0;vertical-align:middle}
 input[type=color]{width:40px;height:30px;border:0;background:none;vertical-align:middle}
 #msg{top:45%;left:50%;transform:translateX(-50%);padding:12px 18px}
+
+/* Bottom bar: plain line icons with a small label underneath */
+#bar button,#gear button{display:flex;flex-direction:column;align-items:center;gap:2px;padding:5px 7px;min-width:48px;font-size:10px;line-height:1.1}
+#bar button svg,#gear button svg{width:28px;height:28px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#bar{align-items:center}
+#bar #zl{font-size:14px;font-weight:600;line-height:28px}
+#bar #zl::after{content:'Zoom';font-size:10px;font-weight:400;line-height:1.1}
+#side{bottom:calc(78px + env(safe-area-inset-bottom,0px))}
 </style>
 </head>
 <body>
 <canvas id="bg"></canvas><canvas id="shp"></canvas><canvas id="hl"></canvas><canvas id="ink"></canvas><canvas id="lz"></canvas>
-<div class="box" id="gear"><button data-pop="set" title="Settings">⚙️</button></div>
+<div class="box" id="gear"><button data-pop="set" title="Settings"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="7"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2"/></svg><span>Settings</span></button></div>
 <div class="box" id="bar">
-  <button data-tool="pen">✏️ Pen</button><button data-tool="hi">🖍️ Highlight</button><button data-tool="laser">🔴 Laser</button><button data-tool="erase">🧽 Eraser</button>
-  <button data-pop="shapes">🔷 Shapes</button><button data-tool="move">✋ Move</button><button data-tool="text">🔤 Text</button><button data-tool="select">⬚ Select</button>
-  <button data-act="undo" title="Undo">↶</button><button data-act="redo" title="Redo">↷</button>
-  <button data-act="side" title="Slide previews">▤</button><button data-act="prev" title="Previous page">‹</button><input id="gin" inputmode="numeric" title="Go to page"><span id="num"></span><button data-act="next" title="Next page">›</button>
-  <button data-act="add">＋ Page</button>
-  <button data-act="zout" title="Zoom out">➖</button><button data-act="zfit" id="zl" title="Reset zoom">100%</button><button data-act="zin" title="Zoom in">➕</button><button data-act="fitw" title="Fit PDF to width">↔ Width</button><button data-act="fitp" title="Fit whole page">▣ Page</button>
+  <button data-tool="pen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg><span>Pen</span></button><button data-tool="hi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 11-6 6v3h9l3-3"/><path d="m22 12-4.6 4.6a2 2 0 0 1-2.8 0l-5.2-5.2a2 2 0 0 1 0-2.8L14 4"/></svg><span>Highlight</span></button><button data-tool="laser"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 21l10-10"/><circle cx="16" cy="8" r="3"/><path d="M16 2v1M22 8h-1M20.2 3.8l-.7.7M11.8 3.8l.7.7"/></svg><span>Laser</span></button><button data-tool="erase"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 21-4.3-4.3c-1-1-1-2.5 0-3.4l9.6-9.6c1-1 2.5-1 3.4 0l5.6 5.6c1 1 1 2.5 0 3.4L13 21"/><path d="M22 21H7"/><path d="m5 11 9 9"/></svg><span>Eraser</span></button>
+  <button data-pop="shapes"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="8" height="8" rx="1"/><circle cx="17" cy="17" r="4"/><path d="M17 3l4 7h-8z"/></svg><span>Shapes</span></button><button data-tool="move"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9l-3 3 3 3M9 5l3-3 3 3M15 19l-3 3-3-3M19 9l3 3-3 3M2 12h20M12 2v20"/></svg><span>Move</span></button><button data-tool="text"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7V4h16v3M9 20h6M12 4v16"/></svg><span>Text</span></button><button data-tool="select"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2" stroke-dasharray="4 3"/></svg><span>Select</span></button>
+  <button data-act="undo" title="Undo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg><span>Undo</span></button><button data-act="redo" title="Redo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 14 5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/></svg><span>Redo</span></button>
+  <button data-act="side" title="Slide previews"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/></svg><span>Slides</span></button><button data-act="prev" title="Previous page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg><span>Prev</span></button><input id="gin" inputmode="numeric" title="Go to page"><span id="num"></span><button data-act="next" title="Next page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg><span>Next</span></button>
+  <button data-act="add"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>New page</span></button>
+  <button data-act="zout" title="Zoom out"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3M8 11h6"/></svg><span>Zoom out</span></button><button data-act="zfit" id="zl" title="Reset zoom">100%</button><button data-act="zin" title="Zoom in"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3M11 8v6M8 11h6"/></svg><span>Zoom in</span></button><button data-act="fitw" title="Fit PDF to width"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h18M7 8l-4 4 4 4M17 8l4 4-4 4"/></svg><span>Fit width</span></button><button data-act="fitp" title="Fit whole page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg><span>Fit page</span></button>
 </div>
 <div class="box pop" id="pen" hidden><span id="colors"></span><input type="color" id="own" title="Any colour"><input type="range" id="size" min="2" max="24" value="4" title="Thickness"></div>
 <div class="box pop" id="hip" hidden><button class="dot" data-hc="#ffeb3b" style="background:#ffeb3b"></button> <button class="dot" data-hc="#76ff03" style="background:#76ff03"></button> <button class="dot" data-hc="#ff4081" style="background:#ff4081"></button> <button class="dot" data-hc="#ff9100" style="background:#ff9100"></button> <button class="dot" data-hc="#40c4ff" style="background:#40c4ff"></button> <button class="dot" data-hc="#d500f9" style="background:#d500f9"></button> <input type="color" id="hown" title="Any colour"><input type="range" id="hs" min="12" max="70" value="28" title="Thickness"></div>
