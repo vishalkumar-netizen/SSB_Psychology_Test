@@ -29,7 +29,7 @@
 
     <!--  PASTE YOUR CANONICAL TAG RIGHT HERE  -->
     <link rel="canonical" href="https://ssbpsychtest.in/" />
-    <!--  -----------------------------------  --
+    <!--  -----------------------------------  -->
     <!-- Open Graph Tags -->
     <meta property="og:title" content="SSB Psychological Test Online Platform | 100% Free Tests">
     <meta property="og:description" content="SSB psychological test platform. Practice real SSB Pattern Based sets for PPDT, TAT, WAT & SRT online. 100% free Tests, no signup, unlimited attempts with new content daily.">
@@ -74,7 +74,7 @@
     </script>
     
     <style>
-        body { font-family: 'Inter', sans-serif; -webkit-font-smoothing: antialiased; }
+        body { font-family: 'Inter', 'sans-serif'; -webkit-font-smoothing: antialiased; }
         
         .site-page { display: none; }
         .site-page.active { display: block; animation: fadeIn 0.4s ease-out; }
@@ -100,7 +100,7 @@
         ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
         
         .glass-nav {
-            background: rgba(15, 23, 42, 0.85);
+            background: rgba(24, 28, 38, 0.94);
             backdrop-filter: blur(12px);
             -webkit-backdrop-filter: blur(12px);
         }
@@ -109,7 +109,7 @@
 <body class="bg-[#f8fafc] dark:bg-[#0b1120] text-slate-900 dark:text-slate-100 overflow-x-hidden transition-colors duration-300 flex flex-col min-h-screen">
 
     <!-- NAVIGATION BAR -->
-    <nav id="main-navbar" class="glass-nav text-white sticky top-0 z-50 border-b border-slate-800">
+    <nav id="main-navbar" class="glass-nav text-white sticky top-0 z-50 border-b border-slate-800/80">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div class="flex justify-between h-[72px]">
                 <div class="flex items-center cursor-pointer py-2 group" onclick="navTo('page-home')">
@@ -121,21 +121,21 @@
                 </div>
                 
                 <!-- Desktop Menu -->
-                <div class="hidden md:flex items-center space-x-8">
-                    <button onclick="navTo('page-home')" class="text-sm font-semibold text-slate-200 hover:text-white transition focus:outline-none">Home</button>
+                <div class="hidden md:flex items-center space-x-6 lg:space-x-7">
+                    <button onclick="navTo('page-home')" class="text-sm font-bold text-slate-100 hover:text-white transition focus:outline-none">Home</button>
                     
-                    <a href="/blog" class="text-sm font-bold text-slate-400 hover:text-white transition">Articles Library</a>
+                    <a href="/blog" class="text-sm font-semibold text-slate-300 hover:text-white transition">Articles Library</a>
                     
-                    <a href="/fixed_tests" class="text-sm font-extrabold text-amber-400 hover:text-white transition flex items-center gap-1">
-                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 002-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"></path></svg>
+                    <a href="/fixed_tests" class="text-sm font-bold text-amber-400 bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/35 px-4 py-2 rounded-xl transition flex items-center gap-2 shadow-sm">
+                        <svg class="w-4 h-4 text-amber-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 002-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"></path></svg>
                         Test Series
                     </a>
                     
                     <!-- Dropdown Menu -->
                     <div class="relative group py-4">
-                        <button class="text-sm font-semibold text-slate-200 group-hover:text-white transition flex items-center gap-1 focus:outline-none">
-                            About SSB & Psych test
-                            <svg class="w-4 h-4 transition-transform group-hover:rotate-180" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+                        <button class="text-sm font-bold text-slate-100 group-hover:text-white transition flex items-center gap-1.5 focus:outline-none">
+                            About SSB & Psych
+                            <svg class="w-4 h-4 text-slate-400 transition-transform group-hover:rotate-180" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
                         </button>
                         <div class="absolute left-0 mt-2 w-56 bg-white dark:bg-slate-800 rounded-xl shadow-xl border border-slate-200 dark:border-slate-700 opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-300 transform origin-top-left scale-95 group-hover:scale-100 z-50">
                             <div class="py-2">
@@ -150,10 +150,10 @@
                     </div>
 
                     <!-- Clean URLs for other pages -->
-                    <a href="https://ssbpsychtest.myinstamojo.com/" class="text-sm font-semibold text-slate-200 hover:text-white transition">Store</a>
-                    <a href="/contact" class="text-sm font-semibold text-slate-200 hover:text-white transition">Contact</a>
+                    <a href="https://ssbpsychtest.myinstamojo.com/" class="text-sm font-semibold text-slate-300 hover:text-white transition">Store</a>
+                    <a href="/contact" class="text-sm font-semibold text-slate-300 hover:text-white transition">Contact</a>
                     
-                    <button onclick="toggleTheme()" class="p-2.5 rounded-full bg-slate-800 hover:bg-slate-700 transition focus:outline-none border border-slate-700" aria-label="Toggle Dark Mode">
+                    <button onclick="toggleTheme()" class="w-10 h-10 flex items-center justify-center rounded-xl bg-slate-800/90 hover:bg-slate-700/90 transition focus:outline-none border border-slate-700/80 text-base shadow-sm" aria-label="Toggle Dark Mode">
                         <span id="theme-icon-desktop">🌙</span>
                     </button>
                     <button onclick="navTo('page-support')" class="bg-gradient-to-r from-blue-600 to-blue-500 hover:from-blue-500 hover:to-blue-400 px-5 py-2.5 rounded-xl font-bold transition shadow-glow text-sm focus:outline-none">Keep Us Free ☕</button>
@@ -161,10 +161,10 @@
 
                 <!-- Mobile Hamburger -->
                 <div class="md:hidden flex items-center gap-3">
-                    <button onclick="toggleTheme()" class="p-2 rounded-full bg-slate-800 hover:bg-slate-700 transition focus:outline-none text-xl border border-slate-700">
+                    <button onclick="toggleTheme()" class="w-10 h-10 flex items-center justify-center rounded-xl bg-slate-800/90 hover:bg-slate-700/90 transition focus:outline-none text-lg border border-slate-700/80">
                         <span id="theme-icon-mobile">🌙</span>
                     </button>
-                    <button onclick="toggleMobileMenu()" class="p-2 text-slate-300 hover:text-white focus:outline-none bg-slate-800 rounded-lg border border-slate-700">
+                    <button onclick="toggleMobileMenu()" class="p-2 text-slate-300 hover:text-white focus:outline-none bg-slate-800 rounded-xl border border-slate-700">
                         <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/></svg>
                     </button>
                 </div>
@@ -178,13 +178,13 @@
                 
                 <a href="/blog" class="block w-full text-left px-4 py-3 rounded-xl text-base font-bold text-slate-400 hover:bg-slate-800 transition">Articles Library</a>
                 
-                <a href="/fixed_tests" class="block w-full text-left px-4 py-3 rounded-xl text-base font-extrabold text-amber-400 hover:bg-slate-800 transition flex items-center gap-2">
+                <a href="/fixed_tests" class="block w-full text-left px-4 py-3 rounded-xl text-base font-extrabold text-amber-400 bg-amber-500/15 border border-amber-500/30 hover:bg-amber-500/25 transition flex items-center gap-2 my-1">
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 002-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"></path></svg>
                     Test Series
                 </a>
                 
                 <div class="bg-slate-800/50 rounded-xl mt-2 mb-2 p-2">
-                    <span class="block px-3 py-2 text-xs font-bold text-slate-400 uppercase tracking-widest">About SSB & Psych test</span>
+                    <span class="block px-3 py-2 text-xs font-bold text-slate-400 uppercase tracking-widest">About SSB & Psych</span>
                     <button onclick="navTo('page-know-ssb')" class="block w-full text-left pl-6 py-2.5 rounded-lg text-sm font-medium hover:bg-slate-700 transition text-slate-300">Know about SSB</button>
                     <button onclick="navTo('page-know-psych')" class="block w-full text-left pl-6 py-2.5 rounded-lg text-sm font-medium hover:bg-slate-700 transition text-slate-300">Complete Psych Test</button>
                     <button onclick="navTo('page-know-ppdt')" class="block w-full text-left pl-6 py-2.5 rounded-lg text-sm font-medium hover:bg-slate-700 transition text-slate-300">SSB PPDT</button>
